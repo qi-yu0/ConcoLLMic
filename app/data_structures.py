@@ -118,7 +118,7 @@ class MessageThread:
         self,
         role: str,
         message: str,
-        params: dict = {},
+        params: dict | None = None,
         to_cache: bool = False,
         clear_pre_cache_role: list = ["user", "tool", "assistant"],
     ):
@@ -126,8 +126,11 @@ class MessageThread:
         Add a new message to the thread.
         Args:
             message (str): The content of the new message.
+            message2 (str): The reasoning content of the new message
             role (str): The role of the new message.
         """
+        if params is None:
+            params = {}
         content = {"type": "text", "text": message}
         self.add(
             role,
@@ -136,6 +139,60 @@ class MessageThread:
             to_cache=to_cache,
             clear_pre_cache_role=clear_pre_cache_role,
         )
+
+    def add_message_for_reasoner(
+        self,
+        role: str,
+        message: list,
+        params: dict | None = None,
+        to_cache: bool = False,
+        clear_pre_cache_role: list = ["user", "tool", "assistant"],
+    ):
+        """
+        Add a new message to the thread.
+        Args:
+            message (str): The content of the new message.
+            message2 (str): The reasoning content of the new message
+            role (str): The role of the new message.
+        """
+        if params is None:
+            params = {}
+        content = {"type": "text", "text": message[0]}
+        reasoning_content = message[1]
+        self.add_for_reasoner(
+            role,
+            content,
+            reasoning_content,
+            params=params,
+            to_cache=to_cache,
+            clear_pre_cache_role=clear_pre_cache_role,
+        )
+
+    def add_for_reasoner(
+        self,
+        role: str,
+        content: dict,
+        reasoning_content: str,
+        params: dict = {},
+        to_cache: bool = False,
+        clear_pre_cache_role: list = ["user", "tool", "assistant"],
+    ):  # clear_pre_cache_role is used to clear the cache of previous messages, ONLY work when THIS MESSAGE IS CACHED !
+        msg_object = {"role": role, "content": [content], "reasoning_content" : reasoning_content}
+        msg_object = msg_object | params
+
+        if self.should_cache(to_cache):
+            logger.debug(
+                f'Caching message for role "{role}" and clearing previous messages with cache_control for roles "{clear_pre_cache_role}"'
+            )
+            self.last_cached_round = self.get_round_number()
+            # delete previous messages with cache_control
+            if len(clear_pre_cache_role) > 0:
+                for prev_msg in self.messages:
+                    if prev_msg["role"] in clear_pre_cache_role:
+                        self._clear_cache_control(prev_msg)
+            self._set_cache_control(msg_object)
+
+        self.messages.append(msg_object)
 
     def add_system(self, message: str, to_cache=True, clear_pre_cache_role=[]):
         self.add_message(
@@ -179,11 +236,39 @@ class MessageThread:
             clear_pre_cache_role=clear_pre_cache_role,
         )
 
+    # def add_model(
+    #     self, message: str | None, tools: list[ChatCompletionMessageToolCall] = []
+    # ):
+    #     if tools is None or len(tools) == 0:
+    #         self.add_message("assistant", message)
+    #         return
+
+    #     # let's serialize tools into json first
+    #     json_tools = []
+    #     for tool in tools:
+    #         this_tool_dict = {}
+    #         this_tool_dict["id"] = tool.id
+    #         this_tool_dict["type"] = tool.type
+    #         # now serialize function as well
+    #         func_obj: OpenaiFunction = tool.function
+    #         func_args: str = func_obj.arguments
+    #         func_name: str = func_obj.name
+    #         this_tool_dict["function"] = {"name": func_name, "arguments": func_args}
+    #         json_tools.append(this_tool_dict)
+
+    #     if json_tools == []:
+    #         # there is no tool calls from the model last time,
+    #         # the best we could do is to return the generated text
+    #         self.add_message("assistant", message)
+    #     else:
+    #         self.add_message("assistant", message, params={"tool_calls": json_tools})
+
+
     def add_model(
-        self, message: str | None, tools: list[ChatCompletionMessageToolCall] = []
+        self, message: list | None, tools: list[ChatCompletionMessageToolCall] = []
     ):
         if tools is None or len(tools) == 0:
-            self.add_message("assistant", message)
+            self.add_message_for_reasoner("assistant", message)
             return
 
         # let's serialize tools into json first
@@ -202,9 +287,9 @@ class MessageThread:
         if json_tools == []:
             # there is no tool calls from the model last time,
             # the best we could do is to return the generated text
-            self.add_message("assistant", message)
+            self.add_message_for_reasoner("assistant", message)
         else:
-            self.add_message("assistant", message, params={"tool_calls": json_tools})
+            self.add_message_for_reasoner("assistant", message, params={"tool_calls": json_tools})
 
     def to_msg(self) -> list[dict]:
         """

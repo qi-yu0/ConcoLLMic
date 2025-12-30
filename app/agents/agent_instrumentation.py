@@ -33,6 +33,7 @@ from app.agents.tools import (
 )
 from app.data_structures import MessageThread
 from app.model import claude
+from app.model import common
 from app.model.common import Usage
 from app.utils.utils import (
     detect_language,
@@ -42,6 +43,8 @@ from app.utils.utils import (
     restore_deleted_blocks,
     strip_qoutes,
 )
+
+from app.model import deepseek
 
 NO_INSTRUMENTATION_NEEDED = "NO_INSTRUMENTATION_NEEDED"
 
@@ -116,7 +119,15 @@ if (condition) {{
 6. Maintain the exact indentation of both original and logging statements. 
 
 **Output Format**:
-Output only the WHOLE INSTRUMENTED CODE in `<{InstrumentedCode.__xml_tag__}>` tags. Check the output code THOROUGHLY to ensure:
+Output only the WHOLE INSTRUMENTED CODE in a single pair of `<{InstrumentedCode.__xml_tag__}>` and `</{InstrumentedCode.__xml_tag__}>` tags. 
+Here is an simple example:
+<{InstrumentedCode.__xml_tag__}>
+def simple_func():
+    enter_basic_block(1)
+    print("original code")
+    exit_basic_block(1)
+</{InstrumentedCode.__xml_tag__}>
+Check the output code THOROUGHLY to ensure:
 1. ALL original code is preserved without any loss, including code comments
 2. Have CORRECTLY PLACED and PAIRED logging statements for ALL basic blocks
 """
@@ -390,7 +401,8 @@ class InstrumentationAgent:
     # retry times for instrumentation to pass the `check_instrumentation`
     INSTRUMENTATION_RETRY_TIMES = 3
 
-    def __init__(self, model=claude.Claude3_7Sonnet_128k()):
+    # def __init__(self, model=claude.Claude3_7Sonnet_128k()):
+    def __init__(self, model=deepseek.DeepSeekReasoner()):
         self.model = model
         self.model.setup()
 
@@ -441,19 +453,21 @@ class InstrumentationAgent:
         need_instrument = True
 
         while not finished:
+
             # Call model with tools support
             response_content, response_tool_calls, call_usage = self.model.call(
                 msg_thread.to_msg(),
                 temperature=INSTRUMENTATION_TEMPERATURE,
                 tools=available_tools,
-                tool_choice="any" if available_tools else "auto",
+                # tool_choice="required" if available_tools else "auto",
+                tool_choice="auto",
             )
 
             usage += call_usage
 
             logger.debug(
                 "Model Response for function detection: {}",
-                response_content,
+                response_content[0],
             )
 
             # Add model's response to the message thread
@@ -642,11 +656,12 @@ class InstrumentationAgent:
                 temperature=base_temperature + conversation_times * 0.1,
             )
             total_usage += usage
+
             msg_thread.add_model(message=response)
 
             try:
                 chunk_instrumented_code = extract_between_tags(
-                    InstrumentedCode.__xml_tag__, response, use_unescape=False
+                    InstrumentedCode.__xml_tag__, response[0], use_unescape=False
                 )[0]
             except ResponseParseException:
                 msg_thread.add_user(

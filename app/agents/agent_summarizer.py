@@ -581,12 +581,20 @@ def summarize(
             finished = True
             break
 
+
+        
+        # # __module__ 返回模型类所在模块（如 app.model.deepseek），精准匹配 DeepSeek 模型
+        # if common.SELECTED_MODEL.__class__.__module__.endswith("deepseek"):
+        #     tool_choice_val = "required" if available_tools else "auto"
+        # else:
+        #     tool_choice_val = "any" if available_tools else "auto"
+
         # Call model with tools support
         response_content, response_tool_calls, usage = common.SELECTED_MODEL.call(
             msg_thread.to_msg(),
             temperature=CONSTRAINT_SUMMARY_TEMPERATURE,
             tools=available_tools,
-            tool_choice="any" if available_tools else "auto",
+            tool_choice="required" if available_tools else "auto",
             parallel_tool_calls=True,
         )
 
@@ -605,7 +613,7 @@ def summarize(
 
         logger.info(
             "Summarizer agent response: \n{}",
-            response_content,
+            response_content[0],
         )
 
         update_usage_details(usage_details, last_call, get_usage_input_part(usage))
@@ -813,18 +821,24 @@ def review_summary(
             CodeRequestTool,  # DO NOT use remove way when over-limit due to caching strategy
         ]
 
+        # # __module__ 返回模型类所在模块（如 app.model.deepseek），精准匹配 DeepSeek 模型
+        # if common.SELECTED_MODEL.__class__.__module__.endswith("deepseek"):
+        #     tool_choice_val = "required" if available_tools else "auto"
+        # else:
+        #     tool_choice_val = "any" if available_tools else "auto"
+
         # Call model with tools support
         response_content, response_tool_calls, usage = common.SELECTED_MODEL.call(
             msg_thread.to_msg(),
             temperature=CONSTRAINT_SUMMARY_TEMPERATURE,
             tools=available_tools,
-            tool_choice="any" if available_tools else "auto",
+            tool_choice="required" if available_tools else "auto",
             parallel_tool_calls=True,
         )
         update_usage_details(usage_details, last_call, get_usage_input_part(usage))
         last_call = []
 
-        logger.debug("Review summary call response: \n{}", response_content)
+        logger.debug("Review summary call response: \n{}", response_content[0])
 
         # Add model's response to the message thread
         msg_thread.add_model(response_content, response_tool_calls)

@@ -146,12 +146,19 @@ def solve(
     initial_prompt_caching_tokens = None
 
     while not solution_found:
+
+        # # __module__ 返回模型类所在模块（如 app.model.deepseek），精准匹配 DeepSeek 模型
+        # if common.SELECTED_MODEL.__class__.__module__.endswith("deepseek"):
+        #     tool_choice_val = "required" if available_tools else "auto"
+        # else:
+        #     tool_choice_val = "any" if available_tools else "auto"
+
         # Call model with tools support
         response_content, response_tool_calls, usage = common.SELECTED_MODEL.call(
             msg_thread.to_msg(),
             temperature=CONSTRAINT_SOLVING_TEMPERATURE,
             tools=available_tools,
-            tool_choice="any" if available_tools else "auto",
+            tool_choice="required" if available_tools else "auto",
             parallel_tool_calls=True,
         )
 
@@ -166,7 +173,7 @@ def solve(
         update_usage_details(usage_details, last_call, get_usage_input_part(usage))
         last_call = []
 
-        logger.info("Solver agent response: \n{}", response_content)
+        logger.info("Solver agent response: \n{}", response_content[0])
 
         # Add model's response to the message thread
         msg_thread.add_model(response_content, response_tool_calls)
@@ -273,19 +280,26 @@ def review_solve(
     last_call: list[str] = ["INITIAL"]
 
     while not finished:
+
+        # # __module__ 返回模型类所在模块（如 app.model.deepseek），精准匹配 DeepSeek 模型
+        # if common.SELECTED_MODEL.__class__.__module__.endswith("deepseek"):
+        #     tool_choice_val = "required" if available_tools else "auto"
+        # else:
+        #     tool_choice_val = "any" if available_tools else "auto"
+
         # Call model with tools support
         response_content, response_tool_calls, usage = common.SELECTED_MODEL.call(
             msg_thread.to_msg(),
             temperature=CONSTRAINT_SOLVING_TEMPERATURE,
             tools=available_tools,
-            tool_choice="any" if available_tools else "auto",
+            tool_choice="required" if available_tools else "auto",
             parallel_tool_calls=True,
         )
         update_usage_details(usage_details, last_call, get_usage_input_part(usage))
         last_call = []
 
         logger.debug(
-            "Target path constraint solving call response: \n{}", response_content
+            "Target path constraint solving call response: \n{}", response_content[0]
         )
 
         # Add model's response to the message thread

@@ -148,7 +148,8 @@ def signal_handler(signum, frame, log_file_path: str):
 def setup_model():
     """Setup and initialize model"""
     register_all_models()
-    set_model("claude-3-7-sonnet-20250219")
+    # set_model("claude-3-7-sonnet-20250219")
+    set_model("deepseek/deepseek-reasoner")
 
 
 def initialize_settings(log_dir: str = LOG_DIR):

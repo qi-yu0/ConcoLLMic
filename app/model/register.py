@@ -1,4 +1,5 @@
-from app.model import claude, common, gpt
+from app.model import claude, common, deepseek, gpt
+
 
 
 def register_all_models() -> None:
@@ -25,6 +26,17 @@ def register_all_models() -> None:
     common.register_model(claude.Claude3_5Sonnet())
     common.register_model(claude.Claude3_7Sonnet())
     common.register_model(claude.Claude3_7Sonnet_128k())
+
+
+
+    # 注册DeepSeek模型（如果采用方案2）
+    common.register_model(deepseek.DeepSeekChat())
+
+    common.register_model(deepseek.DeepSeekV3())
+    # common.register_model(deepseek.DeepSeekR1())
+    common.register_model(deepseek.DeepSeekReasoner())
+    common.register_model(deepseek.DeepSeekV3_2Speciale())
+    
 
     # register default model as selected
     common.SELECTED_MODEL = claude.Claude3_7Sonnet()

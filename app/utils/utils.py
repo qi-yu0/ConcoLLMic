@@ -11,6 +11,7 @@ from typing import Any
 
 from anthropic import Anthropic
 from loguru import logger
+import tiktoken
 
 PROJECT_DIR = ""
 CONCOLIC_EXECUTION_START_TIME: None | float = None
@@ -1140,15 +1141,31 @@ def detected_crash(stderr: str, returncode: int) -> tuple[bool, str]:
     return False, None
 
 
-def estimate_text_token(
-    text: str | None, model: str = "claude-3-7-sonnet-20250219"
-) -> int:
-    """
-    Estimate the number of tokens in a text.
-    """
-    client = Anthropic()
+# def estimate_text_token(
+#     text: str | None, model: str = "claude-3-7-sonnet-20250219"
+# ) -> int:
+#     """
+#     Estimate the number of tokens in a text.
+#     """
+#     client = Anthropic()
 
-    count = client.beta.messages.count_tokens(
-        model=model, messages=[{"role": "user", "content": text}]
-    )
-    return count.input_tokens
+#     count = client.beta.messages.count_tokens(
+#         model=model, messages=[{"role": "user", "content": text}]
+#     )
+#     return count.input_tokens
+
+
+def estimate_text_token(text: str, model: str = "deepseek/deepseek-chat") -> int:
+    """
+    通用 Token 计数函数，适配 DeepSeek 模型（替换原 Anthropic 调用逻辑）
+    """
+    try:
+        # 适配 DeepSeek 模型的编码（tiktoken 兼容大部分模型）
+        # 若 tiktoken 无 deepseek 编码，使用 gpt-3.5-turbo 的编码（近似值）
+        encoding = tiktoken.encoding_for_model(model)
+    except KeyError:
+        encoding = tiktoken.get_encoding("cl100k_base")  # 通用编码
+    
+    # 计算 Token 数量
+    count = len(encoding.encode(text))
+    return count

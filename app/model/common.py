@@ -354,6 +354,8 @@ class Model(ABC):
             "input_cost_per_token": self.cost_per_input,
             "output_cost_per_token": self.cost_per_output,
         }
+    def get_model_name(self):
+        return self.name
 
 
 class LiteLLMGeneric(Model):
@@ -476,6 +478,8 @@ def set_model(model_name: str):
     global SELECTED_MODEL
     if model_name not in MODEL_HUB and not model_name.startswith("litellm-generic-"):
         print(f"Invalid model name: {model_name}")
+        for model in get_all_model_names():
+            print(f"  - {model}")
         sys.exit(1)
     if model_name.startswith("litellm-generic-"):
         real_model_name = model_name.removeprefix("litellm-generic-")
